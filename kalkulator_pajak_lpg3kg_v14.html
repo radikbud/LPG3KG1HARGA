@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Pajak Ongkos Angkut LPG 3 Kg — Versi 14</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
+    .preset-btn.active { border-color: #0f766e; background: #f0fdfa; box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .print-break { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+  <header class="bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-400">Kajian Perpajakan • LPG 3 Kg</div>
+        <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight mt-0.5">Kalkulator Pajak Ongkos Angkut LPG 3 Kg</h1>
+        <p class="text-xs text-slate-300 mt-1">Perbandingan 5 skenario dalam kolom sejajar &amp; kesimpulan otomatis (surplus / defisit / risiko).</p>
+      </div>
+      <div class="flex items-center gap-2 no-print">
+        <button onclick="window.print()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold transition">
+          Cetak / Simpan PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 mt-5 space-y-5">
+    <!-- 1. Volume & Preset Cepat -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">1. Parameter &amp; Pilihan Skenario Aktif</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Ubah volume atau angka di bawah untuk langsung melihat dampak ke 5 kolom perbandingan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 no-print">
+          <span class="text-[11px] font-medium text-slate-500 mr-1">Volume:</span>
+          <button type="button" onclick="setVolume(1000)" class="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-200 hover:bg-slate-50">1.000 tbg</button>
+          <button type="button" onclick="setVolume(100000)" class="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-200 hover:bg-slate-50">100.000 tbg</button>
+          <button type="button" onclick="setVolume(2833000000)" class="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-200 hover:bg-slate-50">2,833 M</button>
+        </div>
+      </div>
+
+      <div id="presetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mt-4"></div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-100">
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Volume (tabung)</label>
+          <input id="volume" type="number" min="1" step="1" value="1000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <div id="volumeFormatted" class="text-[10px] text-slate-500 mt-1">1.000 tabung</div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Iuran Awal (Rp/tbg)</label>
+          <input id="fee4000" type="number" min="0" step="100" value="4000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <div class="text-[10px] text-slate-500 mt-1">Jika masuk harga LPG: <strong class="text-teal-700">× 1,1/101,1</strong> ≈ <span id="hintPpnInklusif">Rp43,52</span>/tbg</div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kembali ke Agen (Rp/tbg)</label>
+          <input id="fee2000" type="number" min="0" step="100" value="2000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="col-span-2 sm:col-span-1">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">HJE Acuan (Rp/tbg)</label>
+          <input id="hje" type="number" min="0" step="50" value="12750" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+      </div>
+
+      <!-- Mode Lanjutan -->
+      <details class="mt-4 rounded-xl border border-slate-200 bg-slate-50 no-print">
+        <summary class="cursor-pointer px-3.5 py-2.5 text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
+          <span>Mode Uji Sensitivitas (Ubah manual perlakuan &amp; WAPU)</span>
+          <span id="statusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700">Terkunci (Preset)</span>
+        </summary>
+        <div class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input id="customMode" type="checkbox" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+              <span>Buka Mode Custom (izinkan ubah manual di luar 5 skenario)</span>
+            </label>
+            <span id="customHint" class="text-[10px] text-slate-500">Saat nonaktif, dropdown mengikuti skenario yang dipilih.</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Perlakuan Iuran Awal (Rp4.000)</label>
+              <select id="status4k" disabled class="w-full rounded-lg border border-slate-300 bg-slate-100 text-slate-500 px-3 py-2 text-xs sm:text-sm cursor-not-allowed transition">
+                <option value="harga_lpg">Masuk Harga Jual LPG (1,1/101,1)</option>
+                <option value="jasa">Imbalan Jasa Tersendiri (PPN 11%, PPh 23 2%)</option>
+                <option value="titipan">Titipan Dana Sah (PPN Rp0, PPh 23 Rp0)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Perlakuan Kembali ke Agen (Rp2.000)</label>
+              <select id="status2k" disabled class="w-full rounded-lg border border-slate-300 bg-slate-100 text-slate-500 px-3 py-2 text-xs sm:text-sm cursor-not-allowed transition">
+                <option value="penyaluran">Penyaluran Hak Dana (PPN Rp0, PPh 23 Rp0)</option>
+                <option value="pelunasan">Pelunasan Tagihan Sama (Rp0 tambahan)</option>
+                <option value="jasa">Imbalan Jasa Tersendiri (PPN 11%, PPh 23 2%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="pt-1">
+            <label id="wapuLabel" class="inline-flex items-start gap-2 text-xs font-medium text-slate-400 cursor-not-allowed transition">
+              <input id="wapu" type="checkbox" disabled class="mt-0.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500 disabled:opacity-50" />
+              <span><strong>Agregator Wajib Memungut PPN (WAPU)</strong> — <span id="wapuHint">Nonaktif: hanya berlaku jika Rp2.000 adalah <em>Imbalan Jasa Tersendiri</em>.</span></span>
+            </label>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 print-break">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+        <div class="text-[11px] font-semibold text-slate-500">Total PPN Bruto</div>
+        <div id="kpiPpnTotal" class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1 break-words">Rp0</div>
+        <div id="kpiPpnUnit" class="text-[11px] text-slate-500 mt-0.5">Rp0 / tbg</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+        <div class="text-[11px] font-semibold text-slate-500">Total PPh Pasal 23</div>
+        <div id="kpiPphTotal" class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1 break-words">Rp0</div>
+        <div id="kpiPphUnit" class="text-[11px] text-slate-500 mt-0.5">Rp0 / tbg</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+        <div class="text-[11px] font-semibold text-slate-500">Kas Bersih Agen (/tbg)</div>
+        <div id="kpiKasAgenUnit" class="text-lg sm:text-2xl font-extrabold text-teal-700 mt-1">Rp2.000</div>
+        <div id="kpiKasAgenDesc" class="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 leading-snug">Penyaluran dana</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+        <div class="text-[11px] font-semibold text-slate-500">PPN Titik Serah BU</div>
+        <div id="kpiPpnBuUnit" class="text-lg sm:text-2xl font-extrabold text-indigo-700 mt-1">Rp1.262,25</div>
+        <div class="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 leading-snug">0,825 × HJE × 12%</div>
+      </div>
+    </section>
+
+    <!-- 3. Perbandingan 5 Skenario Utama (Dalam Bentuk Kolom-Kolom Sejajar) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">2. Perbandingan 5 Skenario Utama (Kolom Berdampingan)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Setiap kolom menunjukkan satu skenario agar beban pajak, sisa dana pemerataan, dan risikonya mudah dibandingkan langsung.</p>
+        </div>
+        <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full w-fit">Klik kolom untuk mengaktifkan</span>
+      </div>
+
+      <div id="compareColumnsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-3"></div>
+
+      <!-- Ringkasan Perubahan Harga 1 Tabung (HJE / HET) -->
+      <div id="hetSummaryStrip" class="mt-4 pt-4 border-t border-slate-100"></div>
+    </section>
+
+    <!-- 4. Kesimpulan Otomatis dari Perbandingan -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">3. Kesimpulan dari Perbandingan: Surplus, Defisit, atau Susah?</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Membaca posisi iuran awal vs penyaluran kembali ke agen + beban pajak (volume aktif).</p>
+        </div>
+        <span id="conclusionVolBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-900 text-white w-fit">1.000 tabung</span>
+      </div>
+
+      <div id="conclusionBox" class="mt-4 space-y-3"></div>
+      <div id="marginImpactBox" class="mt-4 pt-4 border-t border-slate-100"></div>
+    </section>
+
+    <!-- 5. Blok Rantai Hulu Pertamina (Opsional & Terpisah) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">4. Rantai Hulu Pertamina → Agen (Opsional)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Dipisahkan dari simulasi Rp4.000 / Rp2.000 agar dua lapisan harga tidak tercampur.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 w-fit">Referensi Infografis Slide 6</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Tebus Agen (Rp/tbg)</label>
+          <input id="huluTebus" type="number" min="0" step="100" value="11500" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Transport Fee Pertamina (Rp/tbg)</label>
+          <input id="huluTransport" type="number" min="0" step="1" value="1063" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Margin Resmi Agen (Rp/tbg)</label>
+          <input id="huluMargin" type="number" min="0" step="50" value="1200" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold" />
+        </div>
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex flex-col justify-center">
+          <div class="text-[11px] font-semibold text-slate-500">Estimasi PPh Hulu / tabung</div>
+          <div id="huluPphSummary" class="text-sm font-bold text-slate-900 mt-0.5">PPh 22: Rp34,50 • PPh 23: Rp21,26</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">0,3% tebus • 2% transport fee</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs">
+        <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
+          <div class="font-bold text-indigo-900">PPN Titik Serah Badan Usaha (Pertamina)</div>
+          <div id="huluPpnBuDetail" class="text-indigo-800 mt-1"></div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+          <div class="font-bold text-emerald-900">Catatan Kepatuhan &amp; Dokumen</div>
+          <div class="text-emerald-800 mt-1">Pajak Masukan agen tidak dapat dikreditkan (PMK 62/2022). Pastikan bukti potong PPh 22/23 unifikasi dicocokkan dengan arus kas bulanan dan surat mandat titipan dipisahkan dari faktur LPG.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Glosarium Istilah, Angka & Keterangan (Apa, Kenapa, Bagaimana, Untuk Apa) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">5. Glosarium Istilah, Angka &amp; Keterangan</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Penjelasan <strong>Apa</strong>, <strong>Kenapa</strong>, <strong>Bagaimana</strong>, dan <strong>Untuk Apa</strong> dari setiap istilah dan angka utama di kalkulator ini.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 w-fit">Pegangan Rapat</span>
+      </div>
+
+      <div class="mt-4 space-y-3 text-xs">
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3 w-[18%]">Istilah / Angka</th>
+                <th class="p-3 w-[22%]">Apa (Pengertian)</th>
+                <th class="p-3 w-[20%]">Kenapa (Penting)</th>
+                <th class="p-3 w-[20%]">Bagaimana (Cara Hitung / Pakai)</th>
+                <th class="p-3 w-[20%]">Untuk Apa (Tujuan)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">HJE (Rp12.750)</td>
+                <td class="p-3 text-slate-700">Harga Jual Eceran patokan pemerintah dari agen ke pangkalan per tabung.</td>
+                <td class="p-3 text-slate-700">Menjadi dasar resmi perhitungan PPN LPG 3 kg di rantai hulu dan hilir.</td>
+                <td class="p-3 text-slate-700">Dipakai sebagai acuan harga awal sebelum ditambah iuran/ongkos angkut.</td>
+                <td class="p-3 text-slate-700">Menjaga keseragaman dasar pengenaan pajak di seluruh skenario.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Iuran Awal (Rp4.000)</td>
+                <td class="p-3 text-slate-700">Ongkos angkut atau iuran awal per tabung yang dibayar pangkalan.</td>
+                <td class="p-3 text-slate-700">Perlakuan pajaknya berbeda drastis tergantung kontrak (harga LPG, jasa, atau titipan).</td>
+                <td class="p-3 text-slate-700">Diinput di kolom atas lalu diuji lewat 3 status perlakuan pajak.</td>
+                <td class="p-3 text-slate-700">Mengukur besarnya dana pool awal dan risiko pajak yang muncul.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Kembali ke Agen (Rp2.000)</td>
+                <td class="p-3 text-slate-700">Nominal yang dibayarkan kembali oleh agregator kepada agen per tabung.</td>
+                <td class="p-3 text-slate-700">Menentukan apakah ada tagihan jasa baru atau hanya penyaluran hak dana.</td>
+                <td class="p-3 text-slate-700">Dihitung sebagai pengurang iuran awal sekaligus dasar uji PPN/PPh 23 jasa.</td>
+                <td class="p-3 text-slate-700">Mengetahui kas bersih yang diterima agen dan sisa dana pemerataan.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Faktor 1,1 / 101,1<br/><span class="text-teal-700 font-semibold">(≈ Rp43,52/tbg)</span></td>
+                <td class="p-3 text-slate-700">Faktor pembagi PPN inklusif untuk selisih harga jual LPG 3 kg di hilir.</td>
+                <td class="p-3 text-slate-700">Sesuai ketentuan besaran tertentu PPN LPG (PMK 62/2022 jo. PMK 11/2025).</td>
+                <td class="p-3 text-slate-700"><code>Rp4.000 × (1,1 / 101,1) = Rp43,52</code> per tabung (Rp43.521 per 1.000 tbg).</td>
+                <td class="p-3 text-slate-700">Menghitung PPN agen saat Rp4.000 dianggap masuk ke harga jual LPG.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">PPN Titik Serah BU<br/><span class="text-indigo-700 font-semibold">(≈ Rp1.262,25/tbg)</span></td>
+                <td class="p-3 text-slate-700">PPN di tingkat Badan Usaha/Pertamina menggunakan DPP Nilai Lain.</td>
+                <td class="p-3 text-slate-700">Belum masuk di simulasi hilir PPT, padahal porsinya ~9,9% dari HJE.</td>
+                <td class="p-3 text-slate-700"><code>0,825 × HJE (Rp12.750) × 12% = Rp1.262,25</code> per tabung.</td>
+                <td class="p-3 text-slate-700">Memisahkan PPN hulu Pertamina agar tidak tertukar dengan Rp43,52 hilir.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">PPN Jasa 11% &amp; PPh 23 2%</td>
+                <td class="p-3 text-slate-700">Tarif pajak umum jika transaksi diklasifikasikan sebagai imbalan jasa tersendiri.</td>
+                <td class="p-3 text-slate-700">Beban paling besar (Rp440 + Rp80 untuk Rp4.000; Rp220 + Rp40 untuk Rp2.000).</td>
+                <td class="p-3 text-slate-700">Dikalikan langsung ke nilai jasa sebelum PPN (asumsi PKP tanpa fasilitas bebas PPN).</td>
+                <td class="p-3 text-slate-700">Uji beban pajak maksimal jika skema tidak diakui sebagai harga LPG/titipan.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Titipan Dana Sah</td>
+                <td class="p-3 text-slate-700">Dana yang dikelola atas nama pihak lain berdasarkan mandat tertulis dan rekening terpisah.</td>
+                <td class="p-3 text-slate-700">Mencegah dana iuran dianggap omzet yang terkena PPN &amp; PPh 23 penuh.</td>
+                <td class="p-3 text-slate-700">Dicatat terpisah dari faktur LPG dengan surat mandat &amp; <em>ring-fencing account</em>.</td>
+                <td class="p-3 text-slate-700">Menjaga pokok dana pemerataan tetap utuh (PPN Rp0 &amp; PPh 23 Rp0).</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">WAPU (Wajib Pungut)</td>
+                <td class="p-3 text-slate-700">Pihak yang ditunjuk memungut dan menyetor PPN langsung ke kas negara.</td>
+                <td class="p-3 text-slate-700">Mengubah kas bersih agen atas jasa Rp2.000 dari <strong>Rp2.180</strong> menjadi <strong>Rp1.960</strong>.</td>
+                <td class="p-3 text-slate-700">Jika dicentang, PPN Rp220 tidak ditransfer ke agen melainkan disetor agregator.</td>
+                <td class="p-3 text-slate-700">Menghindari sengketa tagihan <em>gross vs net</em> saat negosiasi kontrak.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Pajak Masukan Mati</td>
+                <td class="p-3 text-slate-700">PPN atas pembelian/biaya yang tidak dapat dikreditkan oleh agen LPG 3 kg.</td>
+                <td class="p-3 text-slate-700">Menjadi biaya riil bagi agen pada skema besaran tertentu.</td>
+                <td class="p-3 text-slate-700">Tidak boleh dikurangkan dari PPN keluaran di SPT Masa PPN (PMK 62/2022).</td>
+                <td class="p-3 text-slate-700">Mengingatkan tim keuangan agar tidak salah mengestimasi kredit pajak.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Rantai Hulu<br/><span class="text-slate-500 font-medium">(11.500 / 1.063 / 1.200)</span></td>
+                <td class="p-3 text-slate-700">Harga tebus agen, <em>transport fee</em> Pertamina, dan margin resmi agen.</td>
+                <td class="p-3 text-slate-700">Menunjukkan struktur biaya resmi Pertamina ke agen dari data infografis.</td>
+                <td class="p-3 text-slate-700">PPh 22 = <code>0,3% × 11.500</code> (Rp34,50); PPh 23 = <code>2% × 1.063</code> (Rp21,26).</td>
+                <td class="p-3 text-slate-700">Referensi opsional tanpa mencampuri perhitungan iuran Rp4.000/Rp2.000.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Sisa Dana Bersih</td>
+                <td class="p-3 text-slate-700">Selisih antara iuran awal dan pengembalian ke agen setelah dikurangi pajak.</td>
+                <td class="p-3 text-slate-700">Menunjukkan apakah skema tersebut <strong>surplus</strong> atau <strong>defisit</strong>.</td>
+                <td class="p-3 text-slate-700"><code>(Iuran Awal − Kembali ke Agen) − (PPN + PPh 23)</code> × volume.</td>
+                <td class="p-3 text-slate-700">Membantu pengambil keputusan memilih skema yang paling tahan beban pajak.</td>
+              </tr>
+              <tr class="hover:bg-slate-50 bg-rose-50/40">
+                <td class="p-3 font-bold text-rose-900">Rp780.000<br/><span class="text-rose-700 font-semibold">(per 1.000 tbg)</span></td>
+                <td class="p-3 text-slate-700">Total beban pajak gabungan tertinggi pada <strong>Skenario 3 (Jasa &amp; Beli Jasa)</strong> untuk volume 1.000 tabung.</td>
+                <td class="p-3 text-slate-700">Menunjukkan risiko pajak maksimal jika seluruh iuran Rp4.000 dan pembayaran Rp2.000 dianggap imbalan jasa tersendiri.</td>
+                <td class="p-3 text-slate-700"><code>PPN Rp660.000</code> (Rp440.000 + Rp220.000) + <code>PPh 23 Rp120.000</code> (Rp80.000 + Rp40.000) = <strong>Rp780.000</strong>.</td>
+                <td class="p-3 text-slate-700">Patokan batas atas beban pajak agar pengelola dana tahu seberapa besar surplus tergerus.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Rp43.521<br/><span class="text-teal-700 font-semibold">(per 1.000 tbg)</span></td>
+                <td class="p-3 text-slate-700">Total PPN hilir untuk 1.000 tabung jika Rp4.000 dianggap masuk ke harga jual LPG 3 kg.</td>
+                <td class="p-3 text-slate-700">Angka pembanding langsung terhadap PPN jasa Rp440.000/1.000 tbg (jauh lebih ringan).</td>
+                <td class="p-3 text-slate-700"><code>1.000 × Rp4.000 × (1,1 / 101,1) = Rp43.521</code> (dibulatkan).</td>
+                <td class="p-3 text-slate-700">Memperjelas selisih beban PPN antara rezim harga LPG dan rezim jasa umum.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Rp2.180 vs Rp1.960<br/><span class="text-slate-500 font-medium">(Kas Bersih / tbg)</span></td>
+                <td class="p-3 text-slate-700">Uang tunai bersih yang diterima agen atas tagihan jasa Rp2.000/tbg.</td>
+                <td class="p-3 text-slate-700">Terdapat selisih <strong>Rp220/tbg</strong> akibat status WAPU agregator.</td>
+                <td class="p-3 text-slate-700">Non-WAPU: <code>2.000 + 220 − 40 = Rp2.180</code>. WAPU: <code>2.000 − 40 = Rp1.960</code>.</td>
+                <td class="p-3 text-slate-700">Acuan negosiasi kontrak <em>gross vs net</em> agar tidak terjadi sengketa tagihan.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">PMK 131/2024 &amp;<br/>PMK 62/2022 jo. 11/2025</td>
+                <td class="p-3 text-slate-700">Rangkaian dasar hukum PPN LPG 3 kg tertentu (hulu &amp; hilir).</td>
+                <td class="p-3 text-slate-700">Menjelaskan asal tarif efektif PPN 12% atas DPP Nilai Lain serta PPN besaran tertentu hilir.</td>
+                <td class="p-3 text-slate-700">Hulu BU: <code>0,825 × HJE × 12%</code>; Hilir agen/pangkalan: <code>1,1 / 101,1</code> (kode faktur 05, PM tidak dikreditkan).</td>
+                <td class="p-3 text-slate-700">Landasan kepatuhan dan argumen saat rapat maupun pemeriksaan pajak.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">Volume 2,833 M<br/><span class="text-slate-500 font-medium">(tabung/tahun)</span></td>
+                <td class="p-3 text-slate-700">Preset volume nasional tahunan pada tombol cepat kalkulator.</td>
+                <td class="p-3 text-slate-700">Memberikan gambaran skala rupiah nasional saat kebijakan Satu Harga diterapkan.</td>
+                <td class="p-3 text-slate-700">Klik tombol <code>2,833 M</code> di bagian atas kalkulator untuk mengalikan seluruh angka per tabung.</td>
+                <td class="p-3 text-slate-700">Uji sensitivitas dampak fiskal dan arus kas di level makro/nasional.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Lampiran Kebijakan: Peran Aggregator &amp; Dana Luar Rantai -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-break">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">6. Lampiran Kebijakan: Peran Aggregator &amp; Dana Luar Rantai</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Menjawab kebuntuan margin: mengapa Pertamina tidak mengelola dana ongkos kirim/transportasi dan bagaimana alur pungutan/penyaluran melalui Aggregator dibaca dari PPT.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200 w-fit">Lampiran Satu Lembar</span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1. Posisi Pertamina</div>
+          <h3 class="text-sm font-extrabold text-slate-900 mt-1">Tidak Mengelola Dana Ongkir</h3>
+          <p class="text-slate-700 mt-1.5 leading-relaxed">
+            Pertamina fokus pada penyaluran komoditas dan titik serah resmi (HJE/DPP Nilai Lain). Pengelolaan dana ongkos kirim/pemerataan di luar struktur tarif eksisting lebih tepat dipisahkan ke pihak lain agar tidak mencampuradukkan kewenangan korporasi dan tata kelola dana publik.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">2. Entitas Penugasan / Independen</div>
+          <h3 class="text-sm font-extrabold text-teal-950 mt-1">Aggregator Pengelola Dana Luar Rantai</h3>
+          <p class="text-teal-900 mt-1.5 leading-relaxed">
+            Dibentuk atau ditugaskan negara untuk menampung <strong>dana subsidi/APBN/kompensasi</strong> (bukan sekadar memutar iuran pangkalan sendiri) dan menyalurkan penutup selisih ongkos angkut (misalnya <strong>Rp4.000/tabung</strong>) ke rantai distribusi.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">3. Syarat Anti-Boncos &amp; Pajak</div>
+          <h3 class="text-sm font-extrabold text-amber-950 mt-1">Bukan Pindah Kantong</h3>
+          <p class="text-amber-900 mt-1.5 leading-relaxed">
+            Jika entitas hanya memungut Rp4.000 dari pangkalan lalu mengembalikan Rp2.000, pangkalan tetap terpotong. Agar laba agen (<strong>Rp1.200</strong>) dan pangkalan (<strong>Rp2.000</strong>) aman tanpa menaikkan HJE/HET, sumber dananya harus <strong>APBN/kompensasi di luar rantai</strong> dengan mandat dan rekening terpisah (<em>ring-fencing</em>).
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-teal-200 bg-teal-50/50 p-4 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 border-b border-teal-200/70">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">Pemetaan Langsung PPT Tim UI (Slide 2–9)</div>
+            <h3 class="text-sm font-extrabold text-slate-900 mt-0.5">Menjawab Kebingungan 4 Jalur (1A, 1B, 2A, 2B) &amp; Status Rp2.000</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-600 text-white w-fit">Sesuai PPT 13 Slide</span>
+        </div>
+
+        <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-white border border-slate-200 p-3">
+            <div class="font-extrabold text-slate-900">1. Mengapa PPT Membagi 4 Jalur? (1A, 1B, 2A, 2B)</div>
+            <p class="text-slate-700 mt-1 leading-relaxed">
+              Slide 3–6 membedakan <strong>titik kumpul awal Rp4.000</strong>: lewat <strong>agen dulu (1A/2A)</strong> atau <strong>langsung ke agregator (1B/2B)</strong>. Namun di semua jalur itu, <strong>Rp2.000 dibayarkan ke agen</strong> (bukan dikembalikan ke pangkalan). Jadi perubahan jalur tidak otomatis menyelamatkan laba pangkalan jika sumber kas awalnya tetap dari kantong pangkalan.
+            </p>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200 p-3">
+            <div class="font-extrabold text-slate-900">2. Jadi Status Rp2.000 Itu Apa? (Menjawab Slide 6–9)</div>
+            <p class="text-slate-700 mt-1 leading-relaxed">
+              Bukan satu jawaban otomatis—<strong>tergantung kontrak &amp; tagihan</strong>: (a) <strong>Penyaluran hak dana</strong> (Rp0 pajak jasa), (b) <strong>Pelunasan tagihan sama</strong> (Rp0 pajak tambahan), atau (c) <strong>Imbalan jasa tersendiri</strong> (PPN Rp220 + PPh 23 Rp40; kas agen Rp2.180 non-WAPU atau Rp1.960 WAPU).
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2.5 font-bold">Jalur di PPT</th>
+                <th class="p-2.5 font-bold">Alur Uang</th>
+                <th class="p-2.5 font-bold">Status Rp4.000</th>
+                <th class="p-2.5 font-bold">Status Rp2.000 ke Agen</th>
+                <th class="p-2.5 font-bold">Padanan di Kalkulator</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="p-2.5 font-bold text-slate-900">1A (Slide 3)</td>
+                <td class="p-2.5 text-slate-700">Pangkalan → Agen → Agregator → Agen</td>
+                <td class="p-2.5 text-slate-700">Harga LPG (Rp43,52) atau Jasa (Rp440 + Rp80)</td>
+                <td class="p-2.5 text-slate-700">Penyaluran (Rp0) / Jasa (Rp220 + Rp40)</td>
+                <td class="p-2.5 font-semibold text-teal-700">Skenario 1 atau 2</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-slate-900">1B (Slide 4)</td>
+                <td class="p-2.5 text-slate-700">Pangkalan → Agregator → Agen</td>
+                <td class="p-2.5 text-slate-700">Jasa Agregator (Rp440 + Rp80) atau Harga LPG</td>
+                <td class="p-2.5 text-slate-700">Jasa Agen (Rp220 + Rp40) / Pelunasan</td>
+                <td class="p-2.5 font-semibold text-teal-700">Skenario 3 atau 2</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-slate-900">2A (Slide 5)</td>
+                <td class="p-2.5 text-slate-700">Titipan via Agen → Agregator → Agen</td>
+                <td class="p-2.5 text-slate-700">Titipan Sah (Rp0 PPN / Rp0 PPh 23)</td>
+                <td class="p-2.5 text-slate-700">Penyaluran (Rp0) / Jasa (Rp220 + Rp40)</td>
+                <td class="p-2.5 font-semibold text-teal-700">Skenario 5 atau 4</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-slate-900">2B (Slide 6)</td>
+                <td class="p-2.5 text-slate-700">Titipan langsung ke Agregator → Agen</td>
+                <td class="p-2.5 text-slate-700">Titipan Sah (sisa Rp2.000 dana pemerataan)</td>
+                <td class="p-2.5 text-slate-700">Penyaluran / Pelunasan / Jasa</td>
+                <td class="p-2.5 font-semibold text-teal-700">Skenario 5 atau 4</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+            <!-- Diagram Alur 1 Lembar -->
+      <div class="mt-4 rounded-xl border border-slate-200 bg-slate-900 text-slate-100 p-4 text-xs">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-teal-400 mb-2">Diagram Alur Kas &amp; Pemisahan Peran (1 Lembar)</div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-stretch">
+          <div class="rounded-lg bg-slate-800 border border-slate-700 p-3">
+            <div class="font-bold text-white">APBN / Dana Luar Rantai</div>
+            <div class="text-slate-300 mt-1 leading-snug">Menyetor dana subsidi/kompensasi ke rekening terpisah (bukan iuran pangkalan).</div>
+          </div>
+          <div class="rounded-lg bg-teal-950/70 border border-teal-700/60 p-3">
+            <div class="font-bold text-teal-300">Aggregator</div>
+            <div class="text-teal-100 mt-1 leading-snug">Mengelola dana ongkos kirim, audit &amp; verifikasi penyaluran (memisahkan sengketa WAPU/jasa).</div>
+          </div>
+          <div class="rounded-lg bg-slate-800 border border-slate-700 p-3">
+            <div class="font-bold text-white">Pertamina (Hulu)</div>
+            <div class="text-slate-300 mt-1 leading-snug">Fokus tebus &amp; transport fee resmi; tidak menanggung pool ongkir tambahan.</div>
+          </div>
+          <div class="rounded-lg bg-emerald-950/70 border border-emerald-700/60 p-3">
+            <div class="font-bold text-emerald-300">Agen &amp; Pangkalan</div>
+            <div class="text-emerald-100 mt-1 leading-snug">Margin terjaga (Rp1.200 &amp; Rp2.000); HJE/HET tetap tanpa memicu boncos −Rp2.000/tbg.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Perbandingan 3 Model Kelembagaan -->
+      <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 text-xs">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+              <th class="p-3 font-bold">Model Kelembagaan</th>
+              <th class="p-3 font-bold">Sumber Dana Rp4.000</th>
+              <th class="p-3 font-bold">Risiko Pajak (PPN / PPh 23)</th>
+              <th class="p-3 font-bold">Dampak ke Agen &amp; Pangkalan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="p-3 font-bold text-slate-900">A. Dikelola Pertamina</td>
+              <td class="p-3 text-slate-700">Di luar mandat korporasi (ditolak/dihindari)</td>
+              <td class="p-3 text-slate-700">Tinggi (potensi tumpang tindih rezim LPG &amp; jasa)</td>
+              <td class="p-3 text-slate-700">Tidak berjalan di lapangan</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-bold text-slate-900">B. Pool Iuran Internal</td>
+              <td class="p-3 text-slate-700">Dipungut dari pangkalan sendiri</td>
+              <td class="p-3 text-slate-700">Sedang–Tinggi (sengketa titipan vs jasa/WAPU)</td>
+              <td class="p-3 text-rose-700 font-semibold">Pindah kantong / tetap boncos jika HJE ditahan</td>
+            </tr>
+            <tr class="bg-emerald-50/50">
+              <td class="p-3 font-bold text-emerald-950">C. Aggregator + APBN / Dana Luar Rantai</td>
+              <td class="p-3 text-emerald-900 font-semibold">Subsidi/kompensasi negara di luar rantai</td>
+              <td class="p-3 text-emerald-900">Terukur (kontrak penugasan &amp; rekening terpisah jelas)</td>
+              <td class="p-3 text-emerald-900 font-semibold">Margin agen &amp; pangkalan aman tanpa menaikkan HJE</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = [
+      { id: 'p1', short: 'Skenario 1', label: 'Harga LPG + Penyaluran', desc: 'Rp4.000 masuk harga jual, Rp2.000 penyaluran dana.', status4k: 'harga_lpg', status2k: 'penyaluran', ease: 'Sedang', easeNote: 'Butuh pemisahan penyaluran dana yang rapi.' },
+      { id: 'p2', short: 'Skenario 2', label: 'Harga LPG + Jasa', desc: 'Rp4.000 masuk harga jual, Rp2.000 jasa tersendiri.', status4k: 'harga_lpg', status2k: 'jasa', ease: 'Susah', easeNote: 'Dua rezim pajak campur (LPG + jasa).' },
+      { id: 'p3', short: 'Skenario 3', label: 'Jasa & Beli Jasa', desc: 'Jasa awal Rp4.000 & beli jasa agen Rp2.000.', status4k: 'jasa', status2k: 'jasa', ease: 'Paling Berat', easeNote: 'Beban pajak tertinggi & risiko pajak berganda.' },
+      { id: 'p4', short: 'Skenario 4', label: 'Titipan + Jasa', desc: 'Titipan sah Rp4.000, lalu Rp2.000 jasa tersendiri.', status4k: 'titipan', status2k: 'jasa', ease: 'Sedang', easeNote: 'Wajib ada mandat titipan & faktur jasa agen.' },
+      { id: 'p5', short: 'Skenario 5', label: 'Titipan + Penyaluran', desc: 'Titipan sah & penyaluran hak dana (pajak Rp0).', status4k: 'titipan', status2k: 'penyaluran', ease: 'Paling Efisien', easeNote: 'Nol beban pajak, tapi mandat hukum wajib kuat.' }
+    ];
+
+    let activePresetId = 'p1';
+    const el = id => document.getElementById(id);
+    const fmtRp = (n, decimals = 0) => {
+      const val = isFinite(n) ? n : 0;
+      return 'Rp' + val.toLocaleString('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    };
+
+    function calcTax(status, amount) {
+      if (status === 'harga_lpg') return { ppn: amount * (1.1 / 101.1), pph23: 0 };
+      if (status === 'jasa') return { ppn: amount * 0.11, pph23: amount * 0.02 };
+      return { ppn: 0, pph23: 0 };
+    }
+
+    function renderPresets() {
+      el('presetGrid').innerHTML = PRESETS.map(p => `
+        <button type="button" onclick="applyPreset('${p.id}')" class="preset-btn ${p.id === activePresetId ? 'active' : ''} text-left rounded-xl border border-slate-200 p-3 transition hover:border-teal-400">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">${p.short}</div>
+          <div class="text-xs font-extrabold text-slate-900 mt-0.5">${p.label}</div>
+          <div class="text-[11px] text-slate-500 mt-1 leading-snug">${p.desc}</div>
+        </button>
+      `).join('');
+    }
+
+    function applyPreset(id) {
+      const p = PRESETS.find(x => x.id === id);
+      if (!p) return;
+      activePresetId = id;
+      el('customMode').checked = false;
+      el('status4k').value = p.status4k;
+      el('status2k').value = p.status2k;
+      renderPresets();
+      update();
+    }
+
+    function setVolume(v) {
+      el('volume').value = v;
+      update();
+    }
+
+    function update() {
+      const vol = Math.max(0, Number(el('volume').value) || 0);
+      const a4 = Math.max(0, Number(el('fee4000').value) || 0);
+      const a2 = Math.max(0, Number(el('fee2000').value) || 0);
+      const hje = Math.max(0, Number(el('hje').value) || 0);
+      const s4 = el('status4k').value;
+      const s2 = el('status2k').value;
+      const isCustom = el('customMode').checked;
+
+      // Sync dropdown lock state
+      ['status4k', 'status2k'].forEach(id => {
+        const sel = el(id);
+        sel.disabled = !isCustom;
+        if (isCustom) {
+          sel.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+          sel.classList.add('bg-white', 'text-slate-900', 'cursor-pointer');
+        } else {
+          sel.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+          sel.classList.remove('bg-white', 'text-slate-900', 'cursor-pointer');
+        }
+      });
+
+      const badge = el('statusBadge');
+      if (isCustom) {
+        badge.textContent = activePresetId ? 'Custom (Mirip Preset)' : 'Custom / Uji Manual';
+        badge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800';
+      } else {
+        badge.textContent = 'Terkunci (Preset)';
+        badge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700';
+      }
+
+      // Sync WAPU availability: ONLY enabled when s2 === 'jasa'
+      const wapuEl = el('wapu');
+      const wapuLabel = el('wapuLabel');
+      const wapuHint = el('wapuHint');
+      const wapuAllowed = (s2 === 'jasa');
+      wapuEl.disabled = !wapuAllowed;
+      if (!wapuAllowed) {
+        wapuEl.checked = false;
+        wapuLabel.className = 'inline-flex items-start gap-2 text-xs font-medium text-slate-400 cursor-not-allowed transition';
+        wapuHint.innerHTML = 'Nonaktif: hanya berlaku jika Rp2.000 adalah <em>Imbalan Jasa Tersendiri</em>.';
+      } else {
+        wapuLabel.className = 'inline-flex items-start gap-2 text-xs font-medium text-slate-800 cursor-pointer transition';
+        wapuHint.innerHTML = 'Aktif: memotong PPN Rp220 dari kas bersih agen (Rp1.960 vs Rp2.180).';
+      }
+
+      const wapu = wapuAllowed && wapuEl.checked;
+
+      el('volumeFormatted').textContent = vol.toLocaleString('id-ID') + ' tabung';
+      const hintEl = el('hintPpnInklusif');
+      if (hintEl) hintEl.textContent = fmtRp(a4 * (1.1 / 101.1), 2);
+      el('conclusionVolBadge').textContent = vol.toLocaleString('id-ID') + ' tabung';
+
+      const t4 = calcTax(s4, a4);
+      const t2 = calcTax(s2, a2);
+      const ppnUnit = t4.ppn + t2.ppn;
+      const pphUnit = t4.pph23 + t2.pph23;
+
+      el('kpiPpnTotal').textContent = fmtRp(Math.round(ppnUnit * vol));
+      el('kpiPpnUnit').textContent = `${fmtRp(ppnUnit, 2)} / tabung`;
+      el('kpiPphTotal').textContent = fmtRp(Math.round(pphUnit * vol));
+      el('kpiPphUnit').textContent = `${fmtRp(pphUnit, 2)} / tabung`;
+
+      let kasAgenUnit = a2;
+      let kasDesc = 'Penyaluran hak dana';
+      if (s2 === 'jasa') {
+        kasAgenUnit = wapu ? (a2 - t2.pph23) : (a2 + t2.ppn - t2.pph23);
+        kasDesc = wapu ? 'WAPU: pungut PPN & potong PPh 23' : 'Terima PPN & potong PPh 23';
+      } else if (s2 === 'pelunasan') {
+        kasDesc = 'Pelunasan tagihan sama';
+      }
+      el('kpiKasAgenUnit').textContent = fmtRp(kasAgenUnit, 0);
+      el('kpiKasAgenDesc').textContent = kasDesc;
+
+      const ppnBuUnit = hje * 0.825 * 0.12;
+      el('kpiPpnBuUnit').textContent = fmtRp(ppnBuUnit, 2);
+
+      // Kolom-Kolom Berdampingan (5 Skenario)
+      const results = PRESETS.map(p => {
+        const pt4 = calcTax(p.status4k, a4);
+        const pt2 = calcTax(p.status2k, a2);
+        const totalPpnUnit = pt4.ppn + pt2.ppn;
+        const totalPphUnit = pt4.pph23 + pt2.pph23;
+        const totalPajakUnit = totalPpnUnit + totalPphUnit;
+        // Saldo bersih pool dana setelah dikembalikan ke agen dan dikurangi beban pajak
+        const sisaBersihUnit = (a4 - a2) - totalPajakUnit;
+        // Estimasi harga 1 tabung di tingkat HJE/HET acuan setelah iuran awal + PPN tambahan pada skenario tersebut
+        const hetEfektif = hje + a4 + totalPpnUnit;
+        const hetSelisih = hetEfektif - hje;
+        return { ...p, pt4, pt2, totalPpnUnit, totalPphUnit, totalPajakUnit, sisaBersihUnit, hetEfektif, hetSelisih };
+      });
+
+      el('compareColumnsGrid').innerHTML = results.map(r => {
+        const isActive = r.status4k === s4 && r.status2k === s2;
+        const isSurplus = r.sisaBersihUnit >= 0;
+        const statusColor = r.id === 'p5'
+          ? 'bg-emerald-100 text-emerald-800'
+          : r.id === 'p3'
+          ? 'bg-rose-100 text-rose-800'
+          : r.id === 'p2'
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-sky-100 text-sky-800';
+
+        return `
+          <div onclick="applyPreset('${r.id}')" class="cursor-pointer rounded-2xl border ${isActive ? 'border-teal-600 bg-teal-50/50 ring-2 ring-teal-500/20' : 'border-slate-200 bg-white hover:border-teal-300'} p-3.5 flex flex-col justify-between transition">
+            <div>
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${r.short}</span>
+                ${isActive ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-teal-600 text-white">AKTIF</span>' : `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${statusColor}">${r.ease}</span>`}
+              </div>
+              <h3 class="text-xs font-extrabold text-slate-900 leading-snug min-h-[2.2rem]">${r.label}</h3>
+
+              <div class="mt-3 space-y-1.5 text-[11px] border-t border-slate-100 pt-2.5">
+                <div class="flex justify-between gap-2">
+                  <span class="text-slate-500">PPN Rp4.000</span>
+                  <span class="font-semibold text-slate-800">${fmtRp(Math.round(r.pt4.ppn * vol))}</span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="text-slate-500">PPN Rp2.000</span>
+                  <span class="font-semibold text-slate-800">${fmtRp(Math.round(r.pt2.ppn * vol))}</span>
+                </div>
+                <div class="flex justify-between gap-2 pt-1 border-t border-dashed border-slate-200">
+                  <span class="font-bold text-slate-700">Total PPN</span>
+                  <span class="font-extrabold text-teal-700">${fmtRp(Math.round(r.totalPpnUnit * vol))}</span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="font-bold text-slate-700">PPh 23</span>
+                  <span class="font-extrabold text-slate-900">${fmtRp(Math.round(r.totalPphUnit * vol))}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-200 space-y-1.5">
+              <div>
+                <div class="text-[10px] font-semibold text-slate-500 uppercase">Sisa Dana Bersih</div>
+                <div class="text-sm font-extrabold ${isSurplus ? 'text-emerald-700' : 'text-rose-700'} mt-0.5">
+                  ${isSurplus ? 'Surplus' : 'Defisit'} ${fmtRp(Math.round(Math.abs(r.sisaBersihUnit) * vol))}
+                </div>
+                <div class="text-[10px] text-slate-500">${fmtRp(r.sisaBersihUnit, 0)} / tabung</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg px-2 py-1.5 border border-slate-200/80 text-[10px]">
+                <div class="flex justify-between text-slate-600">
+                  <span>HJE/HET Efektif</span>
+                  <span class="font-extrabold text-slate-900">${fmtRp(r.hetEfektif, 0)}</span>
+                </div>
+                <div class="text-[9px] text-slate-500 mt-0.5">
+                  ${r.hetSelisih >= 0 ? '+' : ''}${fmtRp(r.hetSelisih, 0)} dari acuan ${fmtRp(hje, 0)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Ringkasan Harga 1 Tabung (HJE / HET) di bawah 5 skenario
+      el('hetSummaryStrip').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2.5">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Perubahan Harga 1 Tabung di Tingkat HJE / HET</h3>
+            <p class="text-[11px] text-slate-500">Acuan awal: <strong>${fmtRp(hje, 0)}/tabung</strong>. Angka di bawah menunjukkan perkiraan posisi harga per tabung jika iuran awal (<strong>${fmtRp(a4, 0)}</strong>) + PPN skenario ikut melekat ke harga.</p>
+          </div>
+          <span class="text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full w-fit">Patokan HJE/HET</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          ${results.map(r => {
+            const isActive = r.status4k === s4 && r.status2k === s2;
+            const labelRp = r.hetEfektif >= 10000 ? 'belasan ribu' : 'ribuan';
+            return `
+              <div class="rounded-xl border ${isActive ? 'border-teal-600 bg-teal-50/60' : 'border-slate-200 bg-slate-50/70'} p-2.5 text-xs">
+                <div class="text-[10px] font-bold text-slate-500">${r.short} • ${r.label}</div>
+                <div class="text-base font-extrabold text-slate-900 mt-0.5">${fmtRp(r.hetEfektif, 0)}</div>
+                <div class="text-[10px] text-slate-600 mt-0.5">
+                  Naik <strong>+${fmtRp(r.hetSelisih, 0)}</strong> (${labelRp}) dari HJE
+                </div>
+                <div class="text-[9px] text-slate-400 mt-0.5">PPN melekat: ${fmtRp(r.totalPpnUnit, 0)}/tbg</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // Kesimpulan Otomatis
+      const best = results.reduce((a, b) => a.sisaBersihUnit > b.sisaBersihUnit ? a : b);
+      const worst = results.reduce((a, b) => a.sisaBersihUnit < b.sisaBersihUnit ? a : b);
+      const selisihPajak = (worst.totalPajakUnit - best.totalPajakUnit) * vol;
+      const basePool = a4 - a2;
+      const activeRes = results.find(r => r.status4k === s4 && r.status2k === s2);
+
+      el('conclusionBox').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Paling Surplus &amp; Efisien</div>
+            <div class="text-sm font-extrabold text-emerald-900 mt-1">${best.label}</div>
+            <p class="text-emerald-800 mt-1 leading-relaxed">
+              Sisa dana pemerataan <strong>${fmtRp(Math.round(best.sisaBersihUnit * vol))}</strong> (${fmtRp(best.sisaBersihUnit, 0)}/tbg) karena beban pajak paling kecil (<strong>${fmtRp(Math.round(best.totalPajakUnit * vol))}</strong>).
+              ${best.id === 'p5' ? ' Catatan: wajib punya mandat hukum titipan yang sah agar tidak dikoreksi menjadi omzet.' : ''}
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Paling Berat / Rawan Defisit</div>
+            <div class="text-sm font-extrabold text-rose-900 mt-1">${worst.label}</div>
+            <p class="text-rose-800 mt-1 leading-relaxed">
+              Beban pajak (PPN + PPh 23) mencapai <strong>${fmtRp(Math.round(worst.totalPajakUnit * vol))}</strong> (${fmtRp(worst.totalPajakUnit, 0)}/tbg), menggerus sisa dana hingga <strong>${worst.sisaBersihUnit >= 0 ? 'surplus tipis ' : 'defisit '}${fmtRp(Math.round(Math.abs(worst.sisaBersihUnit) * vol))}</strong>.
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Apa yang Susah?</div>
+            <div class="text-sm font-extrabold text-amber-900 mt-1">Beda Skema = Selisih ${fmtRp(Math.round(selisihPajak))}</div>
+            <p class="text-amber-900 mt-1 leading-relaxed">
+              Dengan selisih iuran awal–kembali <strong>${fmtRp(basePool, 0)}/tbg</strong>, risiko terbesar ada di <strong>dokumen &amp; salah tafsir jasa</strong>: jika kontrak tidak jelas (misalnya titipan tanpa mandat atau WAPU tidak ditegaskan), dana pemerataan langsung tergerus pajak.
+            </p>
+          </div>
+        </div>
+        ${activeRes ? `
+        <div class="p-3 rounded-xl bg-slate-900 text-slate-100 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span class="font-bold text-teal-400">Status Skenario Aktif (${activeRes.label}):</span>
+            Sisa dana bersih setelah pajak adalah <strong>${activeRes.sisaBersihUnit >= 0 ? 'Surplus' : 'Defisit'} ${fmtRp(Math.round(Math.abs(activeRes.sisaBersihUnit) * vol))}</strong> (${activeRes.easeNote}).
+          </div>
+          <div class="text-[11px] text-slate-300 shrink-0">
+            Catatan rumus LPG hilir: <strong class="text-teal-300">1,1/101,1</strong> (${fmtRp(a4 * (1.1 / 101.1), 2)}/tbg)
+          </div>
+        </div>` : ''}
+      `;
+
+      // Panel Dampak ke Margin Agen & Pangkalan (Siapa Untung, Siapa Boncos?) — 1 blok otomatis
+      const marginAgenAwal = Math.max(0, Number(el('huluMargin').value) || 1200);
+      const marginPangkalanAwal = 2000;
+      const ppnJasa4k = a4 * 0.11;
+      const pphJasa4k = a4 * 0.02;
+      const ppnJasa2k = a2 * 0.11;
+      const pphJasa2k = a2 * 0.02;
+      const pajakJasaMaxPerTbg = ppnJasa4k + pphJasa4k + ppnJasa2k + pphJasa2k; // 780 pada 4000/2000
+
+      const agenSisaMax = marginAgenAwal - pajakJasaMaxPerTbg;
+      const pangkalanBoncosTitipanSendiri = marginPangkalanAwal - a4;
+      const pangkalanBoncosJasaSendiri = marginPangkalanAwal - (a4 + ppnJasa4k);
+
+      el('marginImpactBox').innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Kesimpulan Laba: Siapa Untung, Siapa Boncos? (Per 1 Tabung)</h3>
+            <p class="text-[11px] text-slate-500">Patokan margin awal: Agen <strong>${fmtRp(marginAgenAwal, 0)}</strong> &amp; Pangkalan <strong>${fmtRp(marginPangkalanAwal, 0)}</strong>. Beban pajak maksimal skema jasa: <strong class="text-rose-700">${fmtRp(pajakJasaMaxPerTbg, 0)}/tabung</strong> (${fmtRp(pajakJasaMaxPerTbg * 1000, 0)} per 1.000 tbg).</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 w-fit">Opsi &amp; Risiko Margin</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-3">Kondisi / Opsi Kebijakan</th>
+                <th class="p-3">Laba Agen (Awal ${fmtRp(marginAgenAwal, 0)})</th>
+                <th class="p-3">Laba Pangkalan (Awal ${fmtRp(marginPangkalanAwal, 0)})</th>
+                <th class="p-3">Status Akhir</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold text-slate-900">1. Harga Jual Naik (+${fmtRp(a4, 0)} + PPN)</td>
+                <td class="p-3 text-emerald-700 font-semibold">Aman ~${fmtRp(marginAgenAwal, 0)}/tbg</td>
+                <td class="p-3 text-emerald-700 font-semibold">Aman ~${fmtRp(marginPangkalanAwal, 0)}/tbg</td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Aman (Ditanggung Pembeli)</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50 bg-amber-50/40">
+                <td class="p-3 font-bold text-slate-900">2. Harga Tetap + Titipan Uang Sah<br/><span class="text-[10px] font-normal text-slate-500">PPN Rp0, PPh 23 Rp0</span></td>
+                <td class="p-3 text-emerald-700 font-semibold">Tetap ${fmtRp(marginAgenAwal, 0)}/tbg<div class="text-[10px] font-normal text-slate-500">selama fee agen tidak dipotong</div></td>
+                <td class="p-3">
+                  <div class="text-rose-700 font-bold">Boncos ${fmtRp(pangkalanBoncosTitipanSendiri, 0)}/tbg</div>
+                  <div class="text-[10px] text-slate-600 mt-0.5">jika ${fmtRp(a4, 0)} ditarik dari margin ${fmtRp(marginPangkalanAwal, 0)} tanpa naik harga. Baru bisa tetap <strong>${fmtRp(marginPangkalanAwal, 0)}/tbg</strong> kalau ada <strong>dana luar rantai (subsidi/APBN/kompensasi)</strong>.</div>
+                </td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Butuh Dana Luar Rantai</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50 bg-rose-50/40">
+                <td class="p-3 font-bold text-rose-900">3. Harga Tetap + Skema Jasa<br/><span class="text-[10px] font-normal text-rose-700">Pajak maks. ${fmtRp(pajakJasaMaxPerTbg, 0)}/tbg (PPN ${fmtRp(ppnJasa4k + ppnJasa2k, 0)} + PPh 23 ${fmtRp(pphJasa4k + pphJasa2k, 0)})</span></td>
+                <td class="p-3">
+                  <div class="text-rose-700 font-bold">Sisa ${fmtRp(agenSisaMax, 0)}/tbg</div>
+                  <div class="text-[10px] text-slate-500">jika seluruh ${fmtRp(pajakJasaMaxPerTbg, 0)}/tbg ditanggung agen</div>
+                </td>
+                <td class="p-3">
+                  <div class="text-rose-700 font-bold">Boncos ${fmtRp(pangkalanBoncosJasaSendiri, 0)}/tbg</div>
+                  <div class="text-[10px] text-slate-500">jika menanggung ${fmtRp(a4, 0)} + PPN ${fmtRp(ppnJasa4k, 0)}</div>
+                </td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Rawan Boncos</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      // Hulu Pertamina
+      const hTebus = Math.max(0, Number(el('huluTebus').value) || 0);
+      const hTrans = Math.max(0, Number(el('huluTransport').value) || 0);
+      const pph22 = hTebus * 0.003;
+      const pph23Hulu = hTrans * 0.02;
+      el('huluPphSummary').textContent = `PPh 22: ${fmtRp(pph22, 2)} • PPh 23: ${fmtRp(pph23Hulu, 2)}`;
+      el('huluPpnBuDetail').textContent = `Atas HJE ${fmtRp(hje)}, DPP Nilai Lain = 0,825 × HJE = ${fmtRp(hje * 0.825, 2)} → PPN 12% = ${fmtRp(ppnBuUnit, 2)}/tabung (${fmtRp(Math.round(ppnBuUnit * vol))} untuk ${vol.toLocaleString('id-ID')} tabung).`;
+    }
+
+    ['volume', 'fee4000', 'fee2000', 'hje', 'status4k', 'status2k', 'wapu', 'customMode', 'huluTebus', 'huluTransport', 'huluMargin'].forEach(id => {
+      el(id).addEventListener('input', () => {
+        const match = PRESETS.find(p => p.status4k === el('status4k').value && p.status2k === el('status2k').value);
+        activePresetId = match ? match.id : '';
+        renderPresets();
+        update();
+      });
+      el(id).addEventListener('change', () => {
+        const match = PRESETS.find(p => p.status4k === el('status4k').value && p.status2k === el('status2k').value);
+        activePresetId = match ? match.id : '';
+        renderPresets();
+        update();
+      });
+    });
+
+    renderPresets();
+    update();
+  </script>
+</body>
+</html>
